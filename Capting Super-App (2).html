@@ -1,0 +1,1432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Capting Super-App</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: radial-gradient(circle at top right, #172554, #0a0f1d, #020617);
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Hide scrollbars inside phone screen */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Smooth view transitions */
+        .tab-view { animation: fadeIn 0.22s ease-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Passcode Shake Animation */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-10px); }
+            40%, 80% { transform: translateX(10px); }
+        }
+        .shake-error { animation: shake 0.35s ease-in-out; }
+
+        /* Lock Screen Transition */
+        #lockScreen {
+            transition: transform 0.4s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.35s ease;
+        }
+        #lockScreen.unlocked {
+            transform: translateY(-100%);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* Dialpad press feedback */
+        .dial-btn { transition: transform 0.1s ease, background-color 0.15s ease; }
+        .dial-btn:active { transform: scale(0.92); background-color: rgba(37, 99, 235, 0.35); }
+
+        /* Call Screen Pulse */
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.5); }
+            70% { transform: scale(1); box-shadow: 0 0 0 22px rgba(59, 130, 246, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+        }
+        .avatar-pulse { animation: pulse-ring 2s infinite; }
+
+        /* TikTok Vertical Snap */
+        .snap-feed {
+            scroll-snap-type: y mandatory;
+            overflow-y: scroll;
+            height: 100%;
+        }
+        .snap-card {
+            scroll-snap-align: start;
+            height: 100%;
+        }
+
+        /* Animated gradient backgrounds for TikTok cards */
+        @keyframes bgShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .animated-video-bg {
+            background-size: 200% 200%;
+            animation: bgShift 8s ease infinite;
+        }
+
+        /* Spinning Music Disc */
+        @keyframes spinSlow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .spin-disc { animation: spinSlow 4s linear infinite; }
+        .spin-paused { animation-play-state: paused; }
+
+        /* Sliding Drawers / Overlays */
+        .slide-overlay {
+            transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.25s ease;
+        }
+        .slide-overlay.closed-overlay {
+            transform: translateY(100%);
+            opacity: 0;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-3 sm:p-6">
+
+    <!-- Realistic Smartphone Frame -->
+    <div class="relative w-full max-w-[400px] h-[844px] bg-[#0a0f1d] rounded-[52px] shadow-[0_35px_90px_-15px_rgba(0,0,0,0.95)] border-[8px] border-neutral-800 ring-1 ring-blue-900/50 overflow-hidden flex flex-col">
+
+        <!-- Dynamic Island -->
+        <div class="absolute top-2.5 left-1/2 -translate-x-1/2 w-[114px] h-[28px] bg-black rounded-full z-50 flex items-center justify-between px-3 border border-neutral-900">
+            <div class="w-2.5 h-2.5 rounded-full bg-neutral-900 ring-1 ring-neutral-800"></div>
+            <div class="w-3 h-3 rounded-full bg-[#0a1020] ring-1 ring-blue-900/60 relative">
+                <div class="absolute top-0.5 right-0.5 w-1 h-1 rounded-full bg-blue-400/60"></div>
+            </div>
+        </div>
+
+        <!-- Status Bar -->
+        <div class="h-11 px-7 pt-2.5 flex items-center justify-between text-white text-xs font-semibold z-40 shrink-0 bg-[#0a0f1d]/95 backdrop-blur-md">
+            <span id="liveClock" class="tracking-tight">9:41</span>
+            <div class="flex items-center gap-1.5">
+                <span class="text-[10px] text-blue-400 font-bold tracking-wider mr-0.5">5G</span>
+                <i data-lucide="signal" class="w-3.5 h-3.5"></i>
+                <i data-lucide="wifi" class="w-3.5 h-3.5"></i>
+                <div class="flex items-center gap-0.5">
+                    <div class="w-5 h-2.5 rounded-[3px] border border-white/60 p-[1.5px] flex items-center">
+                        <div class="h-full w-4/5 bg-blue-400 rounded-[1px]"></div>
+                    </div>
+                    <div class="w-[1.5px] h-1 bg-white/60 rounded-r"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- PASSCODE LOCK SCREEN OVERLAY               -->
+        <!-- ========================================== -->
+        <div id="lockScreen" class="absolute inset-0 bg-[#0a0f1d] z-40 flex flex-col justify-between px-7 pt-20 pb-12 text-white">
+            <div class="flex flex-col items-center text-center">
+                <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-700 flex items-center justify-center shadow-lg shadow-blue-900/60 mb-4">
+                    <i data-lucide="shield" class="w-7 h-7 text-white"></i>
+                </div>
+                <h1 class="text-xl font-extrabold tracking-tight">Capting Security</h1>
+                <p id="lockSubtitle" class="text-xs text-slate-400 mt-1">Enter your 4-digit passcode</p>
+
+                <!-- 4-Digit Dots Indicator -->
+                <div id="pinDotsContainer" class="flex items-center gap-4 mt-7">
+                    <div class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-blue-500/60 transition-all duration-150"></div>
+                    <div class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-blue-500/60 transition-all duration-150"></div>
+                    <div class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-blue-500/60 transition-all duration-150"></div>
+                    <div class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-blue-500/60 transition-all duration-150"></div>
+                </div>
+                <p id="lockHint" class="text-[11px] text-blue-400/90 mt-3 font-medium">User PIN: <strong class="text-white">1234</strong> &nbsp;•&nbsp; Admin PIN: <strong class="text-cyan-400">9999</strong></p>
+
+                <!-- Interactive Numeric Keypad -->
+                <div class="grid grid-cols-3 gap-x-6 gap-y-3.5 max-w-[260px] mx-auto w-full mt-7">
+                    <button onclick="enterPinDigit('1')" class="dial-btn aspect-square rounded-full bg-[#11192e] border border-blue-900/50 hover:border-blue-500/70 flex flex-col items-center justify-center"><span class="text-2xl font-semibold">1</span></button>
+                    <button onclick="enterPinDigit('2')" class="dial-btn aspect-square rounded-full bg-[#11192e] border border-blue-900/50 hover:border-blue-500/70 flex flex-col items-center justify-center"><span class="text-2xl font-semibold">2</span></button>
+                    <button onclick="enterPinDigit('3')" class="dial-btn aspect-square rounded-full bg-[#11192e] border border-blue-900/50 hover:border-blue-500/70 flex flex-col items-center justify-center"><span class="text-2xl font-semibold">3</span></button>
+                    <button onclick="enterPinDigit('4')" class="dial-btn aspect-square rounded-full bg-[#11192e] border border-blue-900/50 hover:border-blue-500/70 flex flex-col items-center justify-center"><span class="text-2xl font-semibold">4</span></button>
+                    <button onclick="enterPinDigit('5')" class="dial-btn aspect-square rounded-full bg-[#11192e] border border-blue-900/50 hover:border-blue-500/70 flex flex-col items-center justify-center"><span class="text-2xl font-semibold">5</span></button>
+                    <button onclick="enterPinDigit('6')" class="dial-btn aspect-square rounded-full bg-[#11192e] border border-blue-900/50 hover:border-blue-500/70 flex flex-col items-center justify-center"><span class="text-2xl font-semibold">6</span></button>
+                    <button onclick="enterPinDigit('7')" class="dial-btn aspect-square rounded-full bg-[#11192e] border border-blue-900/50 hover:border-blue-500/70 flex flex-col items-center justify-center"><span class="text-2xl font-semibold">7</span></button>
+                    <button onclick="enterPinDigit('8')" class="dial-btn aspect-square rounded-full bg-[#11192e] border border-blue-900/50 hover:border-blue-500/70 flex flex-col items-center justify-center"><span class="text-2xl font-semibold">8</span></button>
+                    <button onclick="enterPinDigit('9')" class="dial-btn aspect-square rounded-full bg-[#11192e] border border-blue-900/50 hover:border-blue-500/70 flex flex-col items-center justify-center"><span class="text-2xl font-semibold">9</span></button>
+                    <button onclick="quickAdminLogin()" title="Open Admin App" class="dial-btn aspect-square rounded-full bg-blue-600/15 border border-blue-500/40 hover:bg-blue-600/30 flex flex-col items-center justify-center text-blue-400">
+                        <i data-lucide="shield-check" class="w-5 h-5"></i>
+                        <span class="text-[8px] font-bold uppercase tracking-wider mt-0.5">Admin</span>
+                    </button>
+                    <button onclick="enterPinDigit('0')" class="dial-btn aspect-square rounded-full bg-[#11192e] border border-blue-900/50 hover:border-blue-500/70 flex flex-col items-center justify-center"><span class="text-2xl font-semibold">0</span></button>
+                    <button onclick="deletePinDigit()" class="dial-btn aspect-square rounded-full bg-[#11192e]/60 border border-slate-800 hover:border-slate-600 flex items-center justify-center text-slate-300">
+                        <i data-lucide="delete" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <button onclick="biometricUnlock()" class="mt-5 flex items-center gap-1.5 text-[11px] font-semibold text-blue-400 hover:text-blue-300 bg-blue-500/10 border border-blue-500/30 px-4 py-1.5 rounded-full transition active:scale-95">
+                    <i data-lucide="fingerprint" class="w-3.5 h-3.5"></i> Quick Unlock User
+                </button>
+            </div>
+        </div>
+
+        <!-- Main App Screen Content -->
+        <div class="flex-1 overflow-hidden relative bg-[#0a0f1d] text-white">
+
+            <!-- ========================================== -->
+            <!-- MODULE 1: HOME HUB                         -->
+            <!-- ========================================== -->
+            <div id="tab-home" class="tab-view h-full overflow-y-auto no-scrollbar px-5 pt-3 pb-6">
+                <!-- Header -->
+                <div class="flex items-center justify-between mb-4">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-700 flex items-center justify-center shadow-lg shadow-blue-900/50">
+                            <i data-lucide="zap" class="w-5 h-5 text-white fill-white"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-xl font-extrabold tracking-tight leading-none">Capting</h1>
+                            <p class="text-[10px] text-blue-400 font-medium tracking-wider uppercase mt-0.5">Super-App Hub</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="openAdminDashboard()" title="Admin Dashboard" class="h-9 px-2.5 rounded-full bg-blue-600/20 border border-blue-500/40 flex items-center gap-1 text-[10px] font-bold text-blue-400 hover:bg-blue-600/30 transition">
+                            <i data-lucide="shield" class="w-3.5 h-3.5"></i> Admin
+                        </button>
+                        <button onclick="lockApp()" title="Lock App" class="w-9 h-9 rounded-full bg-[#11192e] border border-slate-800 flex items-center justify-center text-slate-300 hover:text-red-400 transition">
+                            <i data-lucide="lock" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- System Broadcast Banner (Updated by Admin) -->
+                <div id="homeAnnouncementBanner" class="hidden mb-3 px-3.5 py-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/40 text-cyan-200 text-[11px] flex items-start gap-2">
+                    <i data-lucide="megaphone" class="w-4 h-4 text-cyan-400 shrink-0 mt-0.5"></i>
+                    <span id="homeAnnouncementText" class="leading-snug flex-1"></span>
+                </div>
+
+                <!-- Hero Banner -->
+                <div class="rounded-2xl bg-gradient-to-r from-[#1d4ed8] via-[#2563eb] to-[#3b82f6] p-4 mb-4 shadow-lg shadow-blue-950/60 relative overflow-hidden">
+                    <div class="absolute -right-6 -bottom-6 w-28 h-28 rounded-full bg-white/10"></div>
+                    <p class="text-[10px] font-semibold text-blue-100 uppercase tracking-wider">Welcome to Capting</p>
+                    <h2 class="text-lg font-bold mt-0.5 leading-snug">7 unified apps, secured in one place.</h2>
+                    <div class="flex items-center gap-3 mt-3 text-[11px] font-medium text-blue-100">
+                        <span class="bg-black/20 px-2.5 py-1 rounded-lg">🛡 2 Spam Blocked</span>
+                        <span class="bg-black/20 px-2.5 py-1 rounded-lg">💬 3 Unread Chats</span>
+                    </div>
+                </div>
+
+                <!-- Hub Search Bar -->
+                <div class="relative mb-4">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="hubSearchInput" oninput="filterHubTiles(this.value)" placeholder="Search apps (Truecaller, WhatsApp, Temu...)" class="w-full bg-[#11192e] border border-slate-800 rounded-xl pl-9 pr-4 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500">
+                </div>
+
+                <!-- Integrated Modules Grid -->
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Your Modules</h3>
+                <div id="hubTilesGrid" class="grid grid-cols-2 gap-3 mb-5">
+                    <button data-name="truecaller phone caller id dialer" onclick="switchTab('truecaller')" class="hub-tile bg-[#11192e] border border-slate-800 hover:border-blue-500/60 rounded-2xl p-3.5 text-left transition active:scale-95 relative">
+                        <span class="absolute top-3 right-3 text-[10px] font-bold bg-red-500/20 text-red-400 px-1.5 py-0.5 rounded-full">2</span>
+                        <div class="w-10 h-10 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center mb-2"><i data-lucide="shield-check" class="w-5 h-5"></i></div>
+                        <div class="font-semibold text-sm">Truecaller</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">Caller ID & Dialer</div>
+                    </button>
+
+                    <button data-name="whatsapp chat messages" onclick="switchTab('whatsapp')" class="hub-tile bg-[#11192e] border border-slate-800 hover:border-emerald-500/60 rounded-2xl p-3.5 text-left transition active:scale-95 relative">
+                        <span class="absolute top-3 right-3 text-[10px] font-bold bg-emerald-500/20 text-emerald-400 px-1.5 py-0.5 rounded-full">3</span>
+                        <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center mb-2"><i data-lucide="message-circle" class="w-5 h-5"></i></div>
+                        <div class="font-semibold text-sm">WhatsApp</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">Private Messaging</div>
+                    </button>
+
+                    <button data-name="tiktok video feed shorts" onclick="switchTab('tiktok')" class="hub-tile bg-[#11192e] border border-slate-800 hover:border-pink-500/60 rounded-2xl p-3.5 text-left transition active:scale-95 relative">
+                        <span class="absolute top-3 right-3 text-[10px] font-bold bg-pink-500/20 text-pink-400 px-1.5 py-0.5 rounded-full">New</span>
+                        <div class="w-10 h-10 rounded-xl bg-pink-500/20 text-pink-400 flex items-center justify-center mb-2"><i data-lucide="clapperboard" class="w-5 h-5"></i></div>
+                        <div class="font-semibold text-sm">TikTok</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">Short Video Feed</div>
+                    </button>
+
+                    <button data-name="facebook social stories" onclick="switchTab('facebook')" class="hub-tile bg-[#11192e] border border-slate-800 hover:border-sky-500/60 rounded-2xl p-3.5 text-left transition active:scale-95 relative">
+                        <span class="absolute top-3 right-3 text-[10px] font-bold bg-blue-500/20 text-blue-400 px-1.5 py-0.5 rounded-full">5</span>
+                        <div class="w-10 h-10 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center mb-2"><i data-lucide="users" class="w-5 h-5"></i></div>
+                        <div class="font-semibold text-sm">Facebook</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">Social & Stories</div>
+                    </button>
+
+                    <button data-name="temu shopping store deals" onclick="switchTab('temu')" class="hub-tile bg-[#11192e] border border-slate-800 hover:border-orange-500/60 rounded-2xl p-3.5 text-left transition active:scale-95 relative">
+                        <span class="absolute top-3 right-3 text-[10px] font-bold bg-orange-500/20 text-orange-400 px-1.5 py-0.5 rounded-full">70%</span>
+                        <div class="w-10 h-10 rounded-xl bg-orange-500/20 text-orange-400 flex items-center justify-center mb-2"><i data-lucide="shopping-bag" class="w-5 h-5"></i></div>
+                        <div class="font-semibold text-sm">Temu</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">Flash Deals Shop</div>
+                    </button>
+
+                    <button data-name="ai customer talking support gemini" onclick="switchTab('ai')" class="hub-tile bg-gradient-to-br from-[#11192e] to-blue-950/80 border border-blue-500/40 hover:border-blue-400 rounded-2xl p-3.5 text-left transition active:scale-95 relative">
+                        <span class="absolute top-3 right-3 w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center mb-2 shadow-lg shadow-blue-900/50"><i data-lucide="bot" class="w-5 h-5"></i></div>
+                        <div class="font-semibold text-sm">AI Talking</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">Gemini Support</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- MODULE 2: TRUECALLER (CALLER ID & DIALER)  -->
+            <!-- ========================================== -->
+            <div id="tab-truecaller" class="tab-view hidden h-full flex flex-col px-5 pt-3 pb-4">
+                <div class="flex items-center justify-between mb-3 shrink-0">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="shield-check" class="w-5 h-5 text-blue-500"></i>
+                        <h1 class="text-xl font-bold">Truecaller</h1>
+                    </div>
+                    <div class="flex bg-[#11192e] rounded-lg p-0.5 text-[11px] font-semibold border border-slate-800">
+                        <button id="tcSubDial" onclick="switchTcSub('dial')" class="px-2.5 py-1 rounded-md bg-blue-600 text-white transition">Dialer</button>
+                        <button id="tcSubLogs" onclick="switchTcSub('logs')" class="px-2.5 py-1 rounded-md text-slate-400 hover:text-white transition">Recents</button>
+                    </div>
+                </div>
+
+                <div class="relative mb-3 shrink-0">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="callerLookupInput" oninput="lookupCallerID(this.value)" placeholder="Lookup number or name..." class="w-full bg-[#11192e] border border-slate-800 rounded-xl pl-9 pr-4 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500">
+                </div>
+                <div id="callerLookupResult" class="hidden mb-3 p-2.5 rounded-xl bg-[#11192e] border border-slate-800 text-xs shrink-0"></div>
+
+                <div id="tcDialView" class="flex-1 flex flex-col justify-between overflow-hidden">
+                    <div class="flex flex-col items-center justify-center py-2">
+                        <div id="dialDisplay" class="text-3xl font-semibold tracking-wider text-white min-h-[38px] text-center truncate w-full"></div>
+                        <div id="dialSpamHint" class="text-[11px] text-emerald-400 h-4 mt-0.5 font-medium"></div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-x-5 gap-y-3 max-w-[270px] mx-auto w-full pb-2">
+                        <button onclick="pressKey('1')" class="dial-btn aspect-square rounded-full bg-[#11192e] border border-slate-800 flex flex-col items-center justify-center"><span class="text-2xl font-medium leading-none">1</span><span class="text-[9px] text-slate-500 h-2.5"></span></button>
+                        <button onclick="pressKey('2')" class="dial-btn aspect-square rounded-full bg-[#11192e] border border-slate-800 flex flex-col items-center justify-center"><span class="text-2xl font-medium leading-none">2</span><span class="text-[9px] text-slate-400 tracking-widest">ABC</span></button>
+                        <button onclick="pressKey('3')" class="dial-btn aspect-square rounded-full bg-[#11192e] border border-slate-800 flex flex-col items-center justify-center"><span class="text-2xl font-medium leading-none">3</span><span class="text-[9px] text-slate-400 tracking-widest">DEF</span></button>
+                        <button onclick="pressKey('4')" class="dial-btn aspect-square rounded-full bg-[#11192e] border border-slate-800 flex flex-col items-center justify-center"><span class="text-2xl font-medium leading-none">4</span><span class="text-[9px] text-slate-400 tracking-widest">GHI</span></button>
+                        <button onclick="pressKey('5')" class="dial-btn aspect-square rounded-full bg-[#11192e] border border-slate-800 flex flex-col items-center justify-center"><span class="text-2xl font-medium leading-none">5</span><span class="text-[9px] text-slate-400 tracking-widest">JKL</span></button>
+                        <button onclick="pressKey('6')" class="dial-btn aspect-square rounded-full bg-[#11192e] border border-slate-800 flex flex-col items-center justify-center"><span class="text-2xl font-medium leading-none">6</span><span class="text-[9px] text-slate-400 tracking-widest">MNO</span></button>
+                        <button onclick="pressKey('7')" class="dial-btn aspect-square rounded-full bg-[#11192e] border border-slate-800 flex flex-col items-center justify-center"><span class="text-2xl font-medium leading-none">7</span><span class="text-[9px] text-slate-400 tracking-widest">PQRS</span></button>
+                        <button onclick="pressKey('8')" class="dial-btn aspect-square rounded-full bg-[#11192e] border border-slate-800 flex flex-col items-center justify-center"><span class="text-2xl font-medium leading-none">8</span><span class="text-[9px] text-slate-400 tracking-widest">TUV</span></button>
+                        <button onclick="pressKey('9')" class="dial-btn aspect-square rounded-full bg-[#11192e] border border-slate-800 flex flex-col items-center justify-center"><span class="text-2xl font-medium leading-none">9</span><span class="text-[9px] text-slate-400 tracking-widest">WXYZ</span></button>
+                        <button onclick="pressKey('*')" class="dial-btn aspect-square rounded-full bg-[#11192e] border border-slate-800 flex items-center justify-center"><span class="text-3xl font-medium mt-1.5">*</span></button>
+                        <button onclick="pressKey('0')" class="dial-btn aspect-square rounded-full bg-[#11192e] border border-slate-800 flex flex-col items-center justify-center"><span class="text-2xl font-medium leading-none">0</span><span class="text-[11px] text-slate-400 leading-none">+</span></button>
+                        <button onclick="pressKey('#')" class="dial-btn aspect-square rounded-full bg-[#11192e] border border-slate-800 flex items-center justify-center"><span class="text-2xl font-medium">#</span></button>
+                        <div></div>
+                        <button onclick="initiateDialCall()" class="dial-btn aspect-square rounded-full bg-blue-600 hover:bg-blue-500 flex items-center justify-center shadow-lg shadow-blue-900/50">
+                            <i data-lucide="phone" class="w-7 h-7 fill-white text-white"></i>
+                        </button>
+                        <div class="flex items-center justify-center">
+                            <button id="backspaceBtn" onclick="pressBackspace()" class="w-11 h-11 rounded-full flex items-center justify-center text-slate-400 hover:text-white opacity-0 pointer-events-none transition-all">
+                                <i data-lucide="delete" class="w-6 h-6"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tcLogsView" class="hidden flex-1 overflow-y-auto no-scrollbar space-y-2 pb-4"></div>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- MODULE 3: WHATSAPP CHAT                    -->
+            <!-- ========================================== -->
+            <div id="tab-whatsapp" class="tab-view hidden h-full flex flex-col bg-[#0a0f1d]">
+                <!-- Chat List View -->
+                <div id="waListView" class="h-full flex flex-col">
+                    <div class="px-4 pt-3 pb-2.5 bg-[#11192e] border-b border-slate-800 shrink-0">
+                        <div class="flex items-center justify-between mb-2.5">
+                            <h1 class="text-xl font-bold text-emerald-400 flex items-center gap-2"><i data-lucide="message-circle" class="w-5 h-5"></i> WhatsApp</h1>
+                            <button onclick="showToast('Start a new chat')" class="w-8 h-8 rounded-full bg-emerald-600/20 text-emerald-400 flex items-center justify-center"><i data-lucide="plus" class="w-4 h-4"></i></button>
+                        </div>
+                        <div class="relative">
+                            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="waSearch" oninput="renderWaList()" placeholder="Search chats..." class="w-full bg-[#0a0f1d] border border-slate-800 rounded-xl pl-9 pr-4 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500">
+                        </div>
+                    </div>
+                    <div id="waChatList" class="flex-1 overflow-y-auto no-scrollbar divide-y divide-slate-800/70"></div>
+                </div>
+
+                <!-- Active Chat Thread View -->
+                <div id="waThreadView" class="hidden h-full flex flex-col">
+                    <div class="px-3 py-2.5 bg-[#11192e] border-b border-slate-800 flex items-center gap-2.5 shrink-0">
+                        <button onclick="closeWaThread()" class="p-1 text-slate-300 hover:text-white"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
+                        <div id="waThreadAvatar" class="w-9 h-9 rounded-full bg-emerald-600 flex items-center justify-center text-xs font-bold shrink-0"></div>
+                        <div class="flex-1 min-w-0">
+                            <div id="waThreadName" class="text-sm font-bold truncate"></div>
+                            <div class="text-[10px] text-emerald-400">online</div>
+                        </div>
+                        <button onclick="startCall(activeWaChat.name, 'WhatsApp Video Call', false)" title="Video Call" class="p-2 text-slate-300 hover:text-emerald-400"><i data-lucide="video" class="w-4 h-4"></i></button>
+                        <button onclick="startCall(activeWaChat.name, 'WhatsApp Voice Call', false)" title="Voice Call" class="p-2 text-slate-300 hover:text-emerald-400"><i data-lucide="phone" class="w-4 h-4"></i></button>
+                    </div>
+                    <div id="waMessages" class="flex-1 overflow-y-auto no-scrollbar p-4 space-y-2.5 bg-[#080d1a]"></div>
+                    <!-- Emoji Quick-Picker -->
+                    <div id="waEmojiBar" class="hidden px-3 py-1.5 bg-[#11192e] border-t border-slate-800/70 flex items-center justify-around text-base shrink-0">
+                        <button type="button" onclick="insertWaEmoji('😀')" class="hover:scale-125 transition">😀</button>
+                        <button type="button" onclick="insertWaEmoji('😂')" class="hover:scale-125 transition">😂</button>
+                        <button type="button" onclick="insertWaEmoji('❤️')" class="hover:scale-125 transition">❤️</button>
+                        <button type="button" onclick="insertWaEmoji('🔥')" class="hover:scale-125 transition">🔥</button>
+                        <button type="button" onclick="insertWaEmoji('👍')" class="hover:scale-125 transition">👍</button>
+                        <button type="button" onclick="insertWaEmoji('🎉')" class="hover:scale-125 transition">🎉</button>
+                        <button type="button" onclick="insertWaEmoji('🙏')" class="hover:scale-125 transition">🙏</button>
+                    </div>
+                    <form onsubmit="sendWaMessage(event)" class="px-3 py-2.5 bg-[#11192e] border-t border-slate-800 flex items-center gap-2 shrink-0">
+                        <button type="button" onclick="document.getElementById('waEmojiBar').classList.toggle('hidden')" class="p-1.5 text-slate-400 hover:text-amber-400 transition shrink-0" title="Emojis">
+                            <i data-lucide="smile" class="w-5 h-5"></i>
+                        </button>
+                        <input type="text" id="waInput" placeholder="Type a message..." class="flex-1 bg-[#0a0f1d] border border-slate-700 rounded-full px-4 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500">
+                        <button type="submit" class="w-9 h-9 rounded-full bg-emerald-600 hover:bg-emerald-500 flex items-center justify-center text-white shrink-0 transition active:scale-90">
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- MODULE 4: TIKTOK (SHORT VIDEO FEED)        -->
+            <!-- ========================================== -->
+            <div id="tab-tiktok" class="tab-view hidden h-full relative bg-black">
+                <div class="absolute top-3 left-0 right-0 flex items-center justify-center gap-5 z-20 text-sm font-semibold drop-shadow-md">
+                    <span class="text-white/60">Following</span>
+                    <span class="text-white border-b-2 border-white pb-0.5">For You</span>
+                </div>
+                <div id="tiktokFeed" class="snap-feed no-scrollbar"></div>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- MODULE 5: FACEBOOK (SOCIAL FEED)           -->
+            <!-- ========================================== -->
+            <div id="tab-facebook" class="tab-view hidden h-full overflow-y-auto no-scrollbar bg-[#0a0f1d] pb-6">
+                <div class="px-4 pt-3 pb-2.5 flex items-center justify-between sticky top-0 bg-[#0a0f1d]/95 backdrop-blur-md z-20 border-b border-slate-800/70">
+                    <h1 class="text-2xl font-extrabold text-blue-500 tracking-tight">facebook</h1>
+                    <div class="flex items-center gap-2">
+                        <button onclick="showToast('Search Facebook')" class="w-8 h-8 rounded-full bg-[#11192e] flex items-center justify-center text-slate-300"><i data-lucide="search" class="w-4 h-4"></i></button>
+                        <button onclick="switchTab('whatsapp')" class="w-8 h-8 rounded-full bg-[#11192e] flex items-center justify-center text-slate-300"><i data-lucide="message-circle" class="w-4 h-4"></i></button>
+                    </div>
+                </div>
+                <div class="px-4 py-3 flex items-center gap-2.5 border-b border-slate-800/80">
+                    <div class="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-xs font-bold shrink-0">ME</div>
+                    <input type="text" id="fbStatusInput" placeholder="What's on your mind?" class="flex-1 bg-[#11192e] border border-slate-800 rounded-full px-4 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-blue-500">
+                    <button onclick="postFbStatus()" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-3 py-2 rounded-full transition">Post</button>
+                </div>
+                <div class="flex gap-2.5 overflow-x-auto no-scrollbar px-4 py-3 border-b border-slate-800/80">
+                    <div class="w-20 h-28 rounded-xl bg-gradient-to-b from-blue-700 to-[#11192e] border border-blue-500/40 shrink-0 p-2 flex flex-col justify-between cursor-pointer" onclick="showToast('Add a story')">
+                        <div class="w-7 h-7 rounded-full bg-blue-500 flex items-center justify-center text-white"><i data-lucide="plus" class="w-4 h-4"></i></div>
+                        <span class="text-[10px] font-semibold leading-tight">Create Story</span>
+                    </div>
+                    <div class="w-20 h-28 rounded-xl bg-gradient-to-b from-pink-600 via-purple-700 to-[#11192e] shrink-0 p-2 flex flex-col justify-between cursor-pointer" onclick="showToast('Viewing Amara\'s story')">
+                        <div class="w-7 h-7 rounded-full bg-pink-500 ring-2 ring-blue-400 flex items-center justify-center text-[10px] font-bold">AO</div>
+                        <span class="text-[10px] font-semibold leading-tight">Amara</span>
+                    </div>
+                    <div class="w-20 h-28 rounded-xl bg-gradient-to-b from-emerald-600 via-teal-700 to-[#11192e] shrink-0 p-2 flex flex-col justify-between cursor-pointer" onclick="showToast('Viewing Chidi\'s story')">
+                        <div class="w-7 h-7 rounded-full bg-emerald-500 ring-2 ring-blue-400 flex items-center justify-center text-[10px] font-bold">CE</div>
+                        <span class="text-[10px] font-semibold leading-tight">Chidi</span>
+                    </div>
+                    <div class="w-20 h-28 rounded-xl bg-gradient-to-b from-amber-500 via-orange-600 to-[#11192e] shrink-0 p-2 flex flex-col justify-between cursor-pointer" onclick="showToast('Viewing Elena\'s story')">
+                        <div class="w-7 h-7 rounded-full bg-amber-500 ring-2 ring-blue-400 flex items-center justify-center text-[10px] font-bold">ER</div>
+                        <span class="text-[10px] font-semibold leading-tight">Elena</span>
+                    </div>
+                </div>
+                <div id="fbFeed" class="divide-y divide-slate-800/80"></div>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- MODULE 6: TEMU (ONLINE SHOPPING)           -->
+            <!-- ========================================== -->
+            <div id="tab-temu" class="tab-view hidden h-full flex flex-col bg-[#0a0f1d]">
+                <div class="px-4 pt-3 pb-2.5 bg-[#0a0f1d] border-b border-slate-800/70 shrink-0">
+                    <div class="flex items-center justify-between mb-2.5">
+                        <h1 class="text-xl font-black tracking-tight text-orange-500">TEMU <span class="text-[10px] font-semibold text-slate-400 align-middle">on Capting</span></h1>
+                        <button onclick="openCartDrawer()" class="relative bg-[#11192e] border border-slate-800 px-2.5 py-1.5 rounded-xl flex items-center gap-1.5 text-xs font-semibold hover:border-orange-500 transition">
+                            <i data-lucide="shopping-cart" class="w-4 h-4 text-orange-400"></i>
+                            <span id="cartCountLabel">0</span>
+                        </button>
+                    </div>
+                    <div class="relative mb-2.5">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="temuSearch" oninput="renderTemuProducts()" placeholder="Search flash deals, gadgets, fashion..." class="w-full bg-[#11192e] border border-slate-800 rounded-xl pl-9 pr-4 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-orange-500">
+                    </div>
+                    <!-- Category Pills -->
+                    <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+                        <button onclick="setTemuCategory('All', this)" class="temu-cat text-[11px] font-semibold px-3 py-1 rounded-full bg-orange-600 text-white whitespace-nowrap">All</button>
+                        <button onclick="setTemuCategory('Tech', this)" class="temu-cat text-[11px] font-semibold px-3 py-1 rounded-full bg-[#11192e] text-slate-400 whitespace-nowrap">Tech</button>
+                        <button onclick="setTemuCategory('Home', this)" class="temu-cat text-[11px] font-semibold px-3 py-1 rounded-full bg-[#11192e] text-slate-400 whitespace-nowrap">Home</button>
+                        <button onclick="setTemuCategory('Style', this)" class="temu-cat text-[11px] font-semibold px-3 py-1 rounded-full bg-[#11192e] text-slate-400 whitespace-nowrap">Style</button>
+                    </div>
+                </div>
+
+                <div class="flex-1 overflow-y-auto no-scrollbar px-4 py-3 pb-6">
+                    <div class="rounded-2xl bg-gradient-to-r from-orange-600 to-red-600 p-3.5 mb-4 flex items-center justify-between shadow-lg shadow-orange-950/50">
+                        <div>
+                            <div class="text-[10px] font-extrabold uppercase tracking-wider bg-black/25 inline-block px-2 py-0.5 rounded-full">⚡ Flash Sale</div>
+                            <div class="text-base font-extrabold mt-1">Up to 75% OFF</div>
+                            <div class="text-[11px] text-orange-100">Free shipping on Capting</div>
+                        </div>
+                        <div class="text-right font-mono font-bold text-sm bg-black/25 px-2.5 py-1.5 rounded-xl">02:45:19</div>
+                    </div>
+                    <div id="temuGrid" class="grid grid-cols-2 gap-3"></div>
+                </div>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- MODULE 7: AI CUSTOMER TALKING (GEMINI API) -->
+            <!-- ========================================== -->
+            <div id="tab-ai" class="tab-view hidden h-full flex flex-col bg-[#0a0f1d]">
+                <div class="px-4 py-3 bg-[#11192e] border-b border-slate-800 flex items-center gap-3 shrink-0">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-900/40">
+                        <i data-lucide="bot" class="w-5 h-5 text-white"></i>
+                    </div>
+                    <div class="flex-1">
+                        <h1 class="text-sm font-bold leading-tight">Capting AI Assistant</h1>
+                        <p class="text-[11px] text-emerald-400 flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Online • Live Support</p>
+                    </div>
+                    <button onclick="clearAiChat()" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition" title="Clear chat">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <div id="aiMessages" class="flex-1 overflow-y-auto no-scrollbar p-4 space-y-3">
+                    <div class="flex items-start gap-2.5">
+                        <div class="w-7 h-7 rounded-lg bg-blue-600 flex items-center justify-center shrink-0 mt-0.5"><i data-lucide="bot" class="w-4 h-4"></i></div>
+                        <div class="bg-[#11192e] border border-slate-800 rounded-2xl rounded-tl-sm px-3.5 py-2.5 text-xs text-slate-200 leading-relaxed max-w-[82%]">
+                            Hi! I'm your <strong>Capting AI Assistant</strong>. I can help you with Truecaller spam checks, WhatsApp tips, Temu orders, TikTok/Facebook ideas, or anything else. How can I help?
+                        </div>
+                    </div>
+                </div>
+
+                <div class="px-4 pb-2 flex gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+                    <button onclick="sendQuickAi('Track my Temu order')" class="text-[11px] bg-[#11192e] border border-slate-800 text-blue-400 px-2.5 py-1 rounded-full whitespace-nowrap hover:border-blue-500 transition">Track Temu order</button>
+                    <button onclick="sendQuickAi('How do I block spam calls?')" class="text-[11px] bg-[#11192e] border border-slate-800 text-blue-400 px-2.5 py-1 rounded-full whitespace-nowrap hover:border-blue-500 transition">Block spam calls</button>
+                    <button onclick="sendQuickAi('How do I change my Capting PIN?')" class="text-[11px] bg-[#11192e] border border-slate-800 text-blue-400 px-2.5 py-1 rounded-full whitespace-nowrap hover:border-blue-500 transition">Change PIN</button>
+                </div>
+
+                <form onsubmit="handleAiSubmit(event)" class="px-3 pb-3 pt-1 flex items-center gap-2 shrink-0">
+                    <input type="text" id="aiInput" placeholder="Ask Capting AI anything..." class="flex-1 bg-[#11192e] border border-slate-700 rounded-full px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500">
+                    <button type="submit" class="w-10 h-10 rounded-full bg-blue-600 hover:bg-blue-500 flex items-center justify-center text-white shrink-0 transition active:scale-90">
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                    </button>
+                </form>
+            </div>
+
+        </div>
+
+        <!-- Persistent Bottom Navigation Bar (7 Modules) -->
+        <div class="h-[74px] bg-[#0d1426]/95 backdrop-blur-xl border-t border-slate-800/80 px-1 pt-1.5 pb-4 grid grid-cols-7 z-30 shrink-0">
+            <button onclick="switchTab('home')" data-tab="home" class="nav-btn flex flex-col items-center justify-center gap-1 text-blue-500 transition">
+                <i data-lucide="home" class="w-4 h-4"></i><span class="text-[8.5px] font-semibold">Home</span>
+            </button>
+            <button onclick="switchTab('truecaller')" data-tab="truecaller" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-500 hover:text-slate-300 transition">
+                <i data-lucide="phone-call" class="w-4 h-4"></i><span class="text-[8.5px] font-medium">Caller</span>
+            </button>
+            <button onclick="switchTab('whatsapp')" data-tab="whatsapp" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-500 hover:text-slate-300 transition">
+                <i data-lucide="message-circle" class="w-4 h-4"></i><span class="text-[8.5px] font-medium">Chats</span>
+            </button>
+            <button onclick="switchTab('tiktok')" data-tab="tiktok" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-500 hover:text-slate-300 transition">
+                <i data-lucide="clapperboard" class="w-4 h-4"></i><span class="text-[8.5px] font-medium">TikTok</span>
+            </button>
+            <button onclick="switchTab('facebook')" data-tab="facebook" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-500 hover:text-slate-300 transition">
+                <i data-lucide="users" class="w-4 h-4"></i><span class="text-[8.5px] font-medium">Social</span>
+            </button>
+            <button onclick="switchTab('temu')" data-tab="temu" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-500 hover:text-slate-300 transition">
+                <i data-lucide="shopping-bag" class="w-4 h-4"></i><span class="text-[8.5px] font-medium">Temu</span>
+            </button>
+            <button onclick="switchTab('ai')" data-tab="ai" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-500 hover:text-slate-300 transition">
+                <i data-lucide="bot" class="w-4 h-4"></i><span class="text-[8.5px] font-medium">AI</span>
+            </button>
+        </div>
+
+        <!-- Home Indicator -->
+        <div class="absolute bottom-1.5 left-1/2 -translate-x-1/2 w-32 h-1 bg-white/75 rounded-full z-50 pointer-events-none"></div>
+
+        <!-- ========================================== -->
+        <!-- DEDICATED CAPTING ADMIN APP DASHBOARD      -->
+        <!-- ========================================== -->
+        <div id="adminDashboard" class="slide-overlay closed-overlay absolute inset-0 bg-[#080d1a] z-45 flex flex-col text-white pt-11">
+            <!-- Admin Header -->
+            <div class="px-4 py-3 bg-[#0f172a] border-b border-blue-900/50 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-500 flex items-center justify-center shadow-lg shadow-blue-900/50">
+                        <i data-lucide="shield-check" class="w-5 h-5 text-white"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-sm font-extrabold tracking-tight leading-none">Capting Admin</h2>
+                        <p class="text-[10px] text-cyan-400 font-semibold mt-0.5">Executive Control Panel</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button onclick="switchToUserApp()" class="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-[10px] font-bold transition">User App</button>
+                    <button onclick="lockFromAdmin()" title="Lock" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-red-500/20 hover:text-red-400 flex items-center justify-center transition">
+                        <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Admin Tabs -->
+            <div class="px-4 pt-3 pb-2 flex gap-1.5 overflow-x-auto no-scrollbar shrink-0 bg-[#080d1a]">
+                <button onclick="switchAdminTab('overview', this)" class="admin-tab-btn text-[11px] font-bold px-3 py-1.5 rounded-lg bg-blue-600 text-white whitespace-nowrap">Overview</button>
+                <button onclick="switchAdminTab('users', this)" class="admin-tab-btn text-[11px] font-semibold px-3 py-1.5 rounded-lg bg-[#11192e] text-slate-400 border border-slate-800 whitespace-nowrap">Users</button>
+                <button onclick="switchAdminTab('orders', this)" class="admin-tab-btn text-[11px] font-semibold px-3 py-1.5 rounded-lg bg-[#11192e] text-slate-400 border border-slate-800 whitespace-nowrap">Orders & Tickets</button>
+                <button onclick="switchAdminTab('security', this)" class="admin-tab-btn text-[11px] font-semibold px-3 py-1.5 rounded-lg bg-[#11192e] text-slate-400 border border-slate-800 whitespace-nowrap">Security</button>
+            </div>
+
+            <!-- Admin Body -->
+            <div class="flex-1 overflow-y-auto no-scrollbar px-4 py-2 pb-8 space-y-3">
+                <!-- TAB 1: OVERVIEW -->
+                <div id="admin-tab-overview" class="admin-section space-y-3">
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div class="bg-[#11192e] border border-blue-900/40 rounded-2xl p-3">
+                            <div class="text-[10px] text-slate-400 font-semibold uppercase">Total Users</div>
+                            <div class="text-xl font-extrabold text-white mt-1">12,480</div>
+                            <div class="text-[10px] text-emerald-400 font-semibold mt-0.5">+14.2% this week</div>
+                        </div>
+                        <div class="bg-[#11192e] border border-blue-900/40 rounded-2xl p-3">
+                            <div class="text-[10px] text-slate-400 font-semibold uppercase">Revenue</div>
+                            <div class="text-xl font-extrabold text-cyan-400 mt-1">$48.9K</div>
+                            <div class="text-[10px] text-emerald-400 font-semibold mt-0.5">Temu Flash Sales</div>
+                        </div>
+                        <div class="bg-[#11192e] border border-blue-900/40 rounded-2xl p-3">
+                            <div class="text-[10px] text-slate-400 font-semibold uppercase">Active Chats</div>
+                            <div class="text-xl font-extrabold text-emerald-400 mt-1">1,842</div>
+                            <div class="text-[10px] text-slate-400 mt-0.5">WhatsApp Live</div>
+                        </div>
+                        <div class="bg-[#11192e] border border-blue-900/40 rounded-2xl p-3">
+                            <div class="text-[10px] text-slate-400 font-semibold uppercase">AI Inquiries</div>
+                            <div class="text-xl font-extrabold text-blue-400 mt-1">3,219</div>
+                            <div class="text-[10px] text-emerald-400 font-semibold mt-0.5">98% resolved</div>
+                        </div>
+                    </div>
+                    <div class="bg-[#11192e] border border-slate-800 rounded-2xl p-3.5">
+                        <h4 class="text-xs font-bold mb-2 flex items-center gap-1.5"><i data-lucide="activity" class="w-4 h-4 text-blue-400"></i> System Health</h4>
+                        <div class="space-y-2 text-[11px]">
+                            <div class="flex justify-between"><span class="text-slate-400">Truecaller Spam Engine</span><span class="text-emerald-400 font-bold">Operational</span></div>
+                            <div class="flex justify-between"><span class="text-slate-400">WhatsApp Gateway</span><span class="text-emerald-400 font-bold">99.9% Uptime</span></div>
+                            <div class="flex justify-between"><span class="text-slate-400">Gemini AI Support</span><span class="text-cyan-400 font-bold">Connected</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 2: USERS -->
+                <div id="admin-tab-users" class="admin-section hidden space-y-2.5">
+                    <input type="text" id="adminUserSearch" oninput="renderAdminUsers()" placeholder="Search users by name or role..." class="w-full bg-[#11192e] border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500">
+                    <div id="adminUsersList" class="space-y-2"></div>
+                </div>
+
+                <!-- TAB 3: ORDERS & TICKETS -->
+                <div id="admin-tab-orders" class="admin-section hidden space-y-2.5">
+                    <h4 class="text-xs font-bold text-slate-300">Temu Orders</h4>
+                    <div id="adminOrdersList" class="space-y-2"></div>
+                    <h4 class="text-xs font-bold text-slate-300 pt-2">Customer Inquiries</h4>
+                    <div class="bg-[#11192e] border border-slate-800 rounded-xl p-3 text-xs space-y-1">
+                        <div class="flex justify-between"><span class="font-bold">Amara Okafor</span><span class="text-[10px] text-amber-400 font-semibold">Open</span></div>
+                        <p class="text-[11px] text-slate-400">Asked AI about tracking Temu order #TMP-4091.</p>
+                    </div>
+                    <div class="bg-[#11192e] border border-slate-800 rounded-xl p-3 text-xs space-y-1">
+                        <div class="flex justify-between"><span class="font-bold">Chidi Eze</span><span class="text-[10px] text-emerald-400 font-semibold">Resolved</span></div>
+                        <p class="text-[11px] text-slate-400">Requested spam report removal for verified courier line.</p>
+                    </div>
+                </div>
+
+                <!-- TAB 4: SECURITY & BROADCAST -->
+                <div id="admin-tab-security" class="admin-section hidden space-y-3">
+                    <div class="bg-[#11192e] border border-blue-900/50 rounded-2xl p-3.5 space-y-2.5">
+                        <h4 class="text-xs font-bold flex items-center gap-1.5"><i data-lucide="key-round" class="w-4 h-4 text-blue-400"></i> Passcode Settings</h4>
+                        <div>
+                            <label class="text-[10px] text-slate-400 block mb-1">User App Passcode (4 digits)</label>
+                            <input type="text" id="adminSetUserPin" maxlength="4" inputmode="numeric" class="w-full bg-[#0a0f1d] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label class="text-[10px] text-slate-400 block mb-1">Admin App Passcode (4 digits)</label>
+                            <input type="text" id="adminSetAdminPin" maxlength="4" inputmode="numeric" class="w-full bg-[#0a0f1d] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-500">
+                        </div>
+                        <button onclick="saveAdminPasscodes()" class="w-full py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-bold transition">Update Passcodes</button>
+                    </div>
+
+                    <div class="bg-[#11192e] border border-cyan-900/50 rounded-2xl p-3.5 space-y-2.5">
+                        <h4 class="text-xs font-bold flex items-center gap-1.5"><i data-lucide="megaphone" class="w-4 h-4 text-cyan-400"></i> Broadcast Announcement</h4>
+                        <textarea id="adminBroadcastInput" rows="2" placeholder="Send a notice to the Home Hub..." class="w-full bg-[#0a0f1d] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-500 resize-none"></textarea>
+                        <div class="flex gap-2">
+                            <button onclick="sendBroadcast()" class="flex-1 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-xs font-bold transition">Broadcast</button>
+                            <button onclick="clearBroadcast()" class="px-3 py-2 rounded-xl bg-slate-800 text-xs font-semibold text-slate-300">Clear</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- ACTIVE CALL SCREEN OVERLAY                 -->
+        <!-- ========================================== -->
+        <div id="callScreen" class="slide-overlay closed-overlay absolute inset-0 bg-gradient-to-b from-blue-950 via-slate-950 to-black z-50 flex flex-col justify-between px-8 pt-20 pb-14 text-white">
+            <div class="flex flex-col items-center text-center">
+                <div id="callSpamBadge" class="hidden mb-3 px-3 py-1 rounded-full bg-red-500/20 border border-red-500/50 text-red-400 text-[11px] font-bold flex items-center gap-1.5">
+                    <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i> Suspected Spam
+                </div>
+                <div id="callAvatar" class="w-24 h-24 rounded-full bg-gradient-to-br from-blue-500 to-indigo-700 flex items-center justify-center text-3xl font-bold shadow-2xl mb-4 avatar-pulse">TC</div>
+                <h2 id="callName" class="text-2xl font-bold tracking-tight">Caller</h2>
+                <p id="callNumber" class="text-slate-400 text-sm mt-1"></p>
+                <p id="callStatus" class="text-blue-400 text-sm font-medium mt-2">Calling...</p>
+            </div>
+            <div class="grid grid-cols-3 gap-x-6 gap-y-5 max-w-[280px] mx-auto w-full">
+                <button onclick="toggleCallCtrl(this)" class="flex flex-col items-center gap-1.5"><div class="ctrl-circle w-14 h-14 rounded-full bg-white/10 flex items-center justify-center transition"><i data-lucide="mic-off" class="w-6 h-6"></i></div><span class="text-[11px] text-slate-300">mute</span></button>
+                <button onclick="toggleCallCtrl(this)" class="flex flex-col items-center gap-1.5"><div class="ctrl-circle w-14 h-14 rounded-full bg-white/10 flex items-center justify-center transition"><i data-lucide="grid-3x3" class="w-6 h-6"></i></div><span class="text-[11px] text-slate-300">keypad</span></button>
+                <button onclick="toggleCallCtrl(this)" class="flex flex-col items-center gap-1.5"><div class="ctrl-circle w-14 h-14 rounded-full bg-white/10 flex items-center justify-center transition"><i data-lucide="volume-2" class="w-6 h-6"></i></div><span class="text-[11px] text-slate-300">speaker</span></button>
+            </div>
+            <div class="flex justify-center">
+                <button onclick="endCall()" class="w-16 h-16 rounded-full bg-red-500 hover:bg-red-600 active:scale-90 flex items-center justify-center shadow-lg shadow-red-900/50 transition">
+                    <i data-lucide="phone-off" class="w-7 h-7 fill-white text-white"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- TEMU SHOPPING CART DRAWER                  -->
+        <!-- ========================================== -->
+        <div id="cartDrawer" class="slide-overlay closed-overlay absolute inset-x-0 bottom-0 h-[68%] bg-[#11192e] border-t border-slate-700 rounded-t-3xl z-50 flex flex-col p-5 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-bold flex items-center gap-2"><i data-lucide="shopping-cart" class="w-4 h-4 text-orange-400"></i> Your Cart</h3>
+                <button onclick="closeCartDrawer()" class="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center text-slate-300 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div id="cartItemsList" class="flex-1 overflow-y-auto no-scrollbar space-y-2.5"></div>
+            <div class="pt-4 border-t border-slate-800 mt-2">
+                <div class="flex items-center justify-between text-sm font-bold mb-3">
+                    <span class="text-slate-400">Subtotal</span>
+                    <span id="cartTotal" class="text-orange-400 text-lg">$0.00</span>
+                </div>
+                <button onclick="checkoutCart()" class="w-full py-3 rounded-xl bg-orange-600 hover:bg-orange-500 text-white font-bold text-sm transition active:scale-[0.98]">Checkout Now</button>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- TIKTOK COMMENTS DRAWER                     -->
+        <!-- ========================================== -->
+        <div id="commentsDrawer" class="slide-overlay closed-overlay absolute inset-x-0 bottom-0 h-[55%] bg-[#11192e] border-t border-slate-700 rounded-t-3xl z-50 flex flex-col p-4 shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-bold">Comments</h3>
+                <button onclick="document.getElementById('commentsDrawer').classList.add('closed-overlay')" class="w-7 h-7 rounded-full bg-slate-800 flex items-center justify-center text-slate-300"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div id="tiktokCommentsList" class="flex-1 overflow-y-auto no-scrollbar space-y-3 text-xs">
+                <div class="flex gap-2.5"><div class="w-7 h-7 rounded-full bg-blue-600 flex items-center justify-center text-[10px] font-bold shrink-0">AO</div><div><div class="font-bold text-slate-200">@amara.o</div><p class="text-slate-400">Love the dark royal blue aesthetic on Capting! 🔥</p></div></div>
+                <div class="flex gap-2.5"><div class="w-7 h-7 rounded-full bg-emerald-600 flex items-center justify-center text-[10px] font-bold shrink-0">CE</div><div><div class="font-bold text-slate-200">@chidi.tech</div><p class="text-slate-400">All 7 apps in one frame is super smooth.</p></div></div>
+            </div>
+            <form onsubmit="addTikTokComment(event)" class="pt-3 border-t border-slate-800 flex gap-2">
+                <input type="text" id="ttCommentInput" placeholder="Add a comment..." class="flex-1 bg-[#0a0f1d] border border-slate-700 rounded-full px-3.5 py-2 text-xs text-white focus:outline-none focus:border-pink-500">
+                <button type="submit" class="bg-pink-600 text-white text-xs font-semibold px-3.5 py-2 rounded-full">Post</button>
+            </form>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- CHANGE PIN MODAL                           -->
+        <!-- ========================================== -->
+        <div id="changePinModal" class="hidden absolute inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-6">
+            <div class="bg-[#11192e] border border-blue-900/60 rounded-2xl p-5 w-full max-w-[300px] shadow-2xl">
+                <h3 class="text-sm font-bold mb-1">Change Passcode</h3>
+                <p class="text-[11px] text-slate-400 mb-3">Enter a new 4-digit PIN for Capting.</p>
+                <input type="password" id="newPinInput" maxlength="4" inputmode="numeric" placeholder="••••" class="w-full text-center text-2xl tracking-[0.5em] bg-[#0a0f1d] border border-slate-700 rounded-xl py-2.5 text-white focus:outline-none focus:border-blue-500 mb-4">
+                <div class="flex gap-2">
+                    <button onclick="document.getElementById('changePinModal').classList.add('hidden')" class="flex-1 py-2 rounded-xl bg-slate-800 text-xs font-semibold text-slate-300">Cancel</button>
+                    <button onclick="saveNewPin()" class="flex-1 py-2 rounded-xl bg-blue-600 text-xs font-semibold text-white">Save PIN</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toast Notification -->
+        <div id="toast" class="pointer-events-none opacity-0 transition-opacity duration-200 absolute top-14 left-1/2 -translate-x-1/2 bg-blue-600/95 text-white text-xs font-semibold px-4 py-2 rounded-full shadow-xl z-50 whitespace-nowrap"></div>
+
+    </div>
+
+    <script>
+        // ==========================================
+        // PASSCODE LOCK SCREEN & ADMIN STATE
+        // ==========================================
+        let currentPasscode = localStorage.getItem('capting_user_pin') || '1234';
+        let adminPasscode = localStorage.getItem('capting_admin_pin') || '9999';
+        let enteredPin = '';
+
+        let adminUsers = [
+            { id: 1, name: 'Amara Okafor', email: 'amara@capting.app', active: true },
+            { id: 2, name: 'Chidi Eze', email: 'chidi@capting.app', active: true },
+            { id: 3, name: 'Elena Rostova', email: 'elena@capting.app', active: true },
+            { id: 4, name: 'Spam Bot #42', email: 'bot42@unknown.net', active: false },
+        ];
+
+        let adminOrders = [
+            { id: 'TMP-4091', customer: 'Amara Okafor', item: 'Pro Wireless Earbuds ANC', total: '$14.99', status: 'Pending' },
+            { id: 'TMP-4092', customer: 'Chidi Eze', item: 'Ultra Smart Fitness Watch', total: '$19.50', status: 'Pending' },
+            { id: 'TMP-4088', customer: 'Elena Rostova', item: 'RGB Gaming Desk Lamp', total: '$9.99', status: 'Approved' },
+        ];
+
+        function updatePinDots(isError = false) {
+            const dots = document.querySelectorAll('.pin-dot');
+            dots.forEach((dot, i) => {
+                dot.className = 'pin-dot w-3.5 h-3.5 rounded-full border-2 transition-all duration-150 ';
+                if (isError) {
+                    dot.className += 'bg-red-500 border-red-500';
+                } else if (i < enteredPin.length) {
+                    dot.className += 'bg-blue-500 border-blue-500 scale-110';
+                } else {
+                    dot.className += 'border-blue-500/60';
+                }
+            });
+        }
+
+        function enterPinDigit(d) {
+            if (enteredPin.length >= 4) return;
+            enteredPin += d;
+            updatePinDots();
+            if (enteredPin.length === 4) {
+                if (enteredPin === adminPasscode) {
+                    setTimeout(() => {
+                        document.getElementById('lockScreen').classList.add('unlocked');
+                        openAdminDashboard();
+                        enteredPin = '';
+                        updatePinDots();
+                        showToast('Welcome to Capting Admin!');
+                    }, 180);
+                } else if (enteredPin === currentPasscode) {
+                    setTimeout(() => {
+                        document.getElementById('lockScreen').classList.add('unlocked');
+                        document.getElementById('adminDashboard').classList.add('closed-overlay');
+                        enteredPin = '';
+                        updatePinDots();
+                        showToast('Welcome to Capting!');
+                    }, 180);
+                } else {
+                    const container = document.getElementById('pinDotsContainer');
+                    updatePinDots(true);
+                    container.classList.add('shake-error');
+                    document.getElementById('lockSubtitle').textContent = 'Wrong passcode. Try again.';
+                    document.getElementById('lockSubtitle').classList.add('text-red-400');
+                    setTimeout(() => {
+                        container.classList.remove('shake-error');
+                        enteredPin = '';
+                        updatePinDots();
+                        document.getElementById('lockSubtitle').textContent = 'Enter your 4-digit passcode';
+                        document.getElementById('lockSubtitle').classList.remove('text-red-400');
+                    }, 550);
+                }
+            }
+        }
+
+        function quickAdminLogin() {
+            enteredPin = adminPasscode;
+            updatePinDots();
+            setTimeout(() => {
+                document.getElementById('lockScreen').classList.add('unlocked');
+                openAdminDashboard();
+                enteredPin = '';
+                updatePinDots();
+                showToast('Admin Dashboard unlocked');
+            }, 200);
+        }
+
+        function openAdminDashboard() {
+            document.getElementById('adminSetUserPin').value = currentPasscode;
+            document.getElementById('adminSetAdminPin').value = adminPasscode;
+            renderAdminUsers();
+            renderAdminOrders();
+            document.getElementById('adminDashboard').classList.remove('closed-overlay');
+            lucide.createIcons();
+        }
+
+        function switchToUserApp() {
+            document.getElementById('adminDashboard').classList.add('closed-overlay');
+        }
+
+        function lockFromAdmin() {
+            document.getElementById('adminDashboard').classList.add('closed-overlay');
+            lockApp();
+        }
+
+        function switchAdminTab(tab, btn) {
+            document.querySelectorAll('.admin-section').forEach(s => s.classList.add('hidden'));
+            document.getElementById(`admin-tab-${tab}`).classList.remove('hidden');
+            document.querySelectorAll('.admin-tab-btn').forEach(b => {
+                b.className = 'admin-tab-btn text-[11px] font-semibold px-3 py-1.5 rounded-lg bg-[#11192e] text-slate-400 border border-slate-800 whitespace-nowrap';
+            });
+            btn.className = 'admin-tab-btn text-[11px] font-bold px-3 py-1.5 rounded-lg bg-blue-600 text-white whitespace-nowrap';
+            lucide.createIcons();
+        }
+
+        function renderAdminUsers() {
+            const q = (document.getElementById('adminUserSearch')?.value || '').toLowerCase();
+            const box = document.getElementById('adminUsersList');
+            box.innerHTML = adminUsers.filter(u => u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)).map(u => `
+                <div class="bg-[#11192e] border border-slate-800 rounded-xl p-3 flex items-center justify-between">
+                    <div>
+                        <div class="text-xs font-bold">${u.name}</div>
+                        <div class="text-[10px] text-slate-400">${u.email}</div>
+                    </div>
+                    <button onclick="toggleAdminUser(${u.id})" class="px-2.5 py-1 rounded-full text-[10px] font-bold transition ${u.active ? 'bg-emerald-500/20 text-emerald-400' : 'bg-red-500/20 text-red-400'}">
+                        ${u.active ? 'Active' : 'Suspended'}
+                    </button>
+                </div>`).join('');
+        }
+
+        function toggleAdminUser(id) {
+            const u = adminUsers.find(x => x.id === id);
+            if (!u) return;
+            u.active = !u.active;
+            renderAdminUsers();
+            showToast(`${u.name} marked ${u.active ? 'Active' : 'Suspended'}`);
+        }
+
+        function renderAdminOrders() {
+            document.getElementById('adminOrdersList').innerHTML = adminOrders.map(o => `
+                <div class="bg-[#11192e] border border-slate-800 rounded-xl p-3 flex items-center justify-between">
+                    <div>
+                        <div class="text-xs font-bold">${o.id} • ${o.total}</div>
+                        <div class="text-[10px] text-slate-400">${o.customer} — ${o.item}</div>
+                    </div>
+                    ${o.status === 'Pending'
+                        ? `<button onclick="approveAdminOrder('${o.id}')" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-[10px] font-bold">Approve</button>`
+                        : `<span class="text-[10px] font-bold text-emerald-400">Approved</span>`}
+                </div>`).join('');
+        }
+
+        function approveAdminOrder(id) {
+            const o = adminOrders.find(x => x.id === id);
+            if (!o) return;
+            o.status = 'Approved';
+            renderAdminOrders();
+            showToast(`Order ${id} approved!`);
+        }
+
+        function saveAdminPasscodes() {
+            const up = document.getElementById('adminSetUserPin').value.trim();
+            const ap = document.getElementById('adminSetAdminPin').value.trim();
+            if (!/^\d{4}$/.test(up) || !/^\d{4}$/.test(ap)) {
+                showToast('Both PINs must be 4 digits');
+                return;
+            }
+            currentPasscode = up;
+            adminPasscode = ap;
+            localStorage.setItem('capting_user_pin', up);
+            localStorage.setItem('capting_admin_pin', ap);
+            showToast('Passcodes updated & saved!');
+        }
+
+        function sendBroadcast() {
+            const txt = document.getElementById('adminBroadcastInput').value.trim();
+            if (!txt) { showToast('Enter an announcement first'); return; }
+            localStorage.setItem('capting_broadcast', txt);
+            applyBroadcast();
+            showToast('Broadcast sent to Home Hub!');
+        }
+
+        function clearBroadcast() {
+            localStorage.removeItem('capting_broadcast');
+            document.getElementById('adminBroadcastInput').value = '';
+            applyBroadcast();
+            showToast('Broadcast cleared');
+        }
+
+        function applyBroadcast() {
+            const msg = localStorage.getItem('capting_broadcast');
+            const banner = document.getElementById('homeAnnouncementBanner');
+            if (msg) {
+                document.getElementById('homeAnnouncementText').textContent = msg;
+                banner.classList.remove('hidden');
+            } else {
+                banner.classList.add('hidden');
+            }
+        }
+
+        function deletePinDigit() {
+            enteredPin = enteredPin.slice(0, -1);
+            updatePinDots();
+        }
+
+        function biometricUnlock() {
+            enteredPin = currentPasscode;
+            updatePinDots();
+            setTimeout(() => {
+                document.getElementById('lockScreen').classList.add('unlocked');
+                enteredPin = '';
+                updatePinDots();
+                showToast('Biometric unlock successful!');
+            }, 220);
+        }
+
+        function lockApp() {
+            enteredPin = '';
+            updatePinDots();
+            document.getElementById('lockScreen').classList.remove('unlocked');
+        }
+
+        function openChangePinModal() {
+            document.getElementById('newPinInput').value = '';
+            document.getElementById('changePinModal').classList.remove('hidden');
+        }
+
+        function saveNewPin() {
+            const val = document.getElementById('newPinInput').value.trim();
+            if (!/^\d{4}$/.test(val)) {
+                showToast('Please enter exactly 4 digits');
+                return;
+            }
+            currentPasscode = val;
+            document.getElementById('lockHint').textContent = 'Custom PIN active';
+            document.getElementById('changePinModal').classList.add('hidden');
+            showToast('Passcode updated!');
+        }
+
+        // ==========================================
+        // APP STATE & MOCK DATA
+        // ==========================================
+        let rawDialNumber = '';
+        let callTimerInterval = null;
+        let callSeconds = 0;
+
+        const callerDirectory = [
+            { name: 'Amara Okafor', phone: '0803 441 9281', spam: false, tag: 'Verified Contact', time: '10:24 AM' },
+            { name: 'Loan Promo Bot', phone: '0809 000 1122', spam: true, tag: 'Spam • Telemarketer (142 reports)', time: 'Yesterday' },
+            { name: 'Chidi Eze', phone: '0812 559 3042', spam: false, tag: 'Verified Contact', time: 'Yesterday' },
+            { name: 'Crypto Scam Alert', phone: '0818 999 4401', spam: true, tag: 'High Risk Spam (318 reports)', time: 'Mon' },
+        ];
+
+        const waChats = [
+            { id: 1, name: 'Amara Okafor', initials: 'AO', color: 'bg-pink-600', time: '10:31 AM', unread: 2, messages: [
+                { text: 'Hey! Did you try the new Capting passcode lock?', sent: false, time: '10:29 AM' },
+                { text: 'Yes, it feels so sleek with the royal blue theme!', sent: true, time: '10:30 AM' },
+                { text: 'Love that WhatsApp is built right inside too 💚', sent: false, time: '10:31 AM' },
+            ]},
+            { id: 2, name: 'Chidi Eze', initials: 'CE', color: 'bg-blue-600', time: '9:15 AM', unread: 1, messages: [
+                { text: 'Bro check out the Temu flash sale earbuds!', sent: false, time: '9:15 AM' }
+            ]},
+            { id: 3, name: 'Capting VIP Group', initials: 'CV', color: 'bg-indigo-600', time: 'Yesterday', unread: 0, messages: [
+                { text: 'Welcome everyone to the Capting Super-App!', sent: false, time: 'Yesterday' }
+            ]}
+        ];
+        let activeWaChat = null;
+
+        const tiktokVideos = [
+            { id: 1, creator: '@capting.official', desc: 'All 7 apps inside Capting Super-App! 🚀 #Capting #Tech', sound: 'Original Sound - Capting Beats', likes: 12400, comments: 482, shares: 910, grad: 'from-blue-900 via-indigo-900 to-slate-950', emoji: '⚡', followed: false },
+            { id: 2, creator: '@lagos.foodie', desc: 'Best smoky jollof rice spot in Kosofe! 🔥🍛', sound: 'Afrobeats Vibes • Summer Mix', likes: 48200, comments: 1320, shares: 4100, grad: 'from-orange-900 via-red-900 to-black', emoji: '🍛', followed: false },
+            { id: 3, creator: '@temu.finds', desc: 'These $9 LED desk gadgets look unreal ✨ #TemuFinds', sound: 'Lo-Fi Chill • Late Night', likes: 8930, comments: 215, shares: 630, grad: 'from-purple-900 via-fuchsia-900 to-slate-950', emoji: '🎧', followed: false }
+        ];
+
+        let fbPosts = [
+            { id: 1, name: 'Amara Okafor', initials: 'AO', color: 'from-pink-500 to-rose-600', time: '2h ago', text: 'Just switched to the Capting super-app — having Truecaller, WhatsApp, Temu, and AI Support in one locked frame is incredible! 💙', likes: 42, liked: false, comments: 9 },
+            { id: 2, name: 'Chidi Eze', initials: 'CE', color: 'from-emerald-500 to-teal-600', time: '5h ago', text: 'Grabbed wireless earbuds from the Temu flash sale inside Capting for 70% off. Delivery is already on the way! 📦', likes: 27, liked: false, comments: 4 }
+        ];
+
+        const temuProducts = [
+            { id: 1, cat: 'Tech', name: 'Pro Wireless Earbuds ANC', price: 14.99, oldPrice: 49.99, discount: '-70%', rating: '4.9', sold: '12k+', icon: '🎧' },
+            { id: 2, cat: 'Tech', name: 'Ultra Smart Fitness Watch', price: 19.50, oldPrice: 65.00, discount: '-70%', rating: '4.8', sold: '8.4k', icon: '⌚' },
+            { id: 3, cat: 'Home', name: 'RGB Gaming Desk Lamp', price: 9.99, oldPrice: 29.99, discount: '-67%', rating: '4.7', sold: '5.1k', icon: '💡' },
+            { id: 4, cat: 'Tech', name: 'Magnetic Power Bank 10K', price: 16.40, oldPrice: 42.00, discount: '-61%', rating: '4.9', sold: '19k+', icon: '🔋' },
+            { id: 5, cat: 'Home', name: 'Mini Portable Tripod', price: 6.99, oldPrice: 18.99, discount: '-63%', rating: '4.6', sold: '3.2k', icon: '📸' },
+            { id: 6, cat: 'Style', name: 'Classic Blue Light Glasses', price: 4.50, oldPrice: 15.00, discount: '-70%', rating: '4.8', sold: '22k+', icon: '👓' },
+        ];
+        let temuCategory = 'All';
+        let cart = [];
+
+        // ==========================================
+        // NAVIGATION & HELPERS
+        // ==========================================
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('liveClock').textContent = `${now.getHours() % 12 || 12}:${String(now.getMinutes()).padStart(2, '0')}`;
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tab}`).classList.remove('hidden');
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.toggle('text-blue-500', btn.dataset.tab === tab);
+                btn.classList.toggle('text-slate-500', btn.dataset.tab !== tab);
+            });
+            if (tab === 'truecaller') renderTcLogs();
+            if (tab === 'whatsapp') renderWaList();
+            if (tab === 'tiktok') renderTikTokFeed();
+            if (tab === 'facebook') renderFbFeed();
+            if (tab === 'temu') renderTemuProducts();
+        }
+
+        function filterHubTiles(val) {
+            const q = val.toLowerCase();
+            document.querySelectorAll('.hub-tile').forEach(tile => {
+                tile.classList.toggle('hidden', !tile.dataset.name.includes(q));
+            });
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.remove('opacity-0');
+            setTimeout(() => t.classList.add('opacity-0'), 2000);
+        }
+
+        // ==========================================
+        // WHATSAPP CHAT LOGIC
+        // ==========================================
+        function renderWaList() {
+            const q = (document.getElementById('waSearch')?.value || '').toLowerCase();
+            const list = document.getElementById('waChatList');
+            list.innerHTML = waChats.filter(c => c.name.toLowerCase().includes(q)).map(c => {
+                const last = c.messages[c.messages.length - 1];
+                return `
+                    <div onclick="openWaThread(${c.id})" class="px-4 py-3 flex items-center gap-3 cursor-pointer hover:bg-[#11192e]/80 transition">
+                        <div class="w-11 h-11 rounded-full ${c.color} flex items-center justify-center text-xs font-bold shrink-0">${c.initials}</div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm font-semibold truncate">${c.name}</span>
+                                <span class="text-[10px] ${c.unread ? 'text-emerald-400 font-semibold' : 'text-slate-500'}">${c.time}</span>
+                            </div>
+                            <div class="flex items-center justify-between mt-0.5">
+                                <span class="text-xs text-slate-400 truncate pr-2">${last ? last.text : ''}</span>
+                                ${c.unread ? `<span class="bg-emerald-500 text-black text-[10px] font-bold w-4.5 h-4.5 px-1.5 rounded-full">${c.unread}</span>` : ''}
+                            </div>
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        function openWaThread(id) {
+            activeWaChat = waChats.find(c => c.id === id);
+            if (!activeWaChat) return;
+            activeWaChat.unread = 0;
+            document.getElementById('waListView').classList.add('hidden');
+            document.getElementById('waThreadView').classList.remove('hidden');
+            document.getElementById('waThreadName').textContent = activeWaChat.name;
+            document.getElementById('waThreadAvatar').textContent = activeWaChat.initials;
+            document.getElementById('waThreadAvatar').className = `w-9 h-9 rounded-full ${activeWaChat.color} flex items-center justify-center text-xs font-bold shrink-0`;
+            renderWaMessages();
+        }
+
+        function closeWaThread() {
+            document.getElementById('waThreadView').classList.add('hidden');
+            document.getElementById('waListView').classList.remove('hidden');
+            renderWaList();
+        }
+
+        function renderWaMessages() {
+            const box = document.getElementById('waMessages');
+            box.innerHTML = activeWaChat.messages.map(m => `
+                <div class="flex ${m.sent ? 'justify-end' : 'justify-start'}">
+                    <div class="max-w-[78%] px-3.5 py-2 rounded-2xl text-xs leading-relaxed ${m.sent ? 'bg-emerald-700 text-white rounded-tr-sm' : 'bg-[#11192e] text-slate-100 border border-slate-800 rounded-tl-sm'}">
+                        <div>${m.text}</div>
+                        <div class="text-[9px] text-right mt-1 ${m.sent ? 'text-emerald-200' : 'text-slate-400'}">${m.time} ${m.sent ? '✓✓' : ''}</div>
+                    </div>
+                </div>
+            `).join('');
+            box.scrollTop = box.scrollHeight;
+        }
+
+        function sendWaMessage(e) {
+            e.preventDefault();
+            const inp = document.getElementById('waInput');
+            const text = inp.value.trim();
+            if (!text || !activeWaChat) return;
+            const now = new Date();
+            const time = `${now.getHours() % 12 || 12}:${String(now.getMinutes()).padStart(2, '0')}`;
+            activeWaChat.messages.push({ text, sent: true, time });
+            activeWaChat.time = time;
+            inp.value = '';
+            document.getElementById('waEmojiBar').classList.add('hidden');
+            renderWaMessages();
+            setTimeout(() => {
+                if (!activeWaChat) return;
+                activeWaChat.messages.push({ text: 'Got it! Thanks for messaging via Capting WhatsApp.', sent: false, time });
+                renderWaMessages();
+            }, 900);
+        }
+
+        function insertWaEmoji(emoji) {
+            const inp = document.getElementById('waInput');
+            inp.value += emoji;
+            inp.focus();
+        }
+
+        // ==========================================
+        // TRUECALLER LOGIC
+        // ==========================================
+        function switchTcSub(sub) {
+            document.getElementById('tcSubDial').className = sub === 'dial' ? 'px-2.5 py-1 rounded-md bg-blue-600 text-white transition' : 'px-2.5 py-1 rounded-md text-slate-400 hover:text-white transition';
+            document.getElementById('tcSubLogs').className = sub === 'logs' ? 'px-2.5 py-1 rounded-md bg-blue-600 text-white transition' : 'px-2.5 py-1 rounded-md text-slate-400 hover:text-white transition';
+            document.getElementById('tcDialView').classList.toggle('hidden', sub !== 'dial');
+            document.getElementById('tcLogsView').classList.toggle('hidden', sub !== 'logs');
+            if (sub === 'logs') renderTcLogs();
+        }
+        function pressKey(k) {
+            if (rawDialNumber.length >= 15) return;
+            rawDialNumber += k;
+            document.getElementById('dialDisplay').textContent = rawDialNumber;
+            document.getElementById('backspaceBtn').classList.remove('opacity-0', 'pointer-events-none');
+            const match = callerDirectory.find(c => c.phone.replace(/\s/g, '').includes(rawDialNumber));
+            const hint = document.getElementById('dialSpamHint');
+            if (match && rawDialNumber.length >= 4) {
+                hint.textContent = match.spam ? `⚠ ${match.name}` : `✓ ${match.name}`;
+                hint.className = match.spam ? 'text-[11px] text-red-400 h-4 mt-0.5 font-semibold' : 'text-[11px] text-emerald-400 h-4 mt-0.5 font-medium';
+            } else hint.textContent = '';
+        }
+        function pressBackspace() {
+            rawDialNumber = rawDialNumber.slice(0, -1);
+            document.getElementById('dialDisplay').textContent = rawDialNumber;
+            if (!rawDialNumber) {
+                document.getElementById('backspaceBtn').classList.add('opacity-0', 'pointer-events-none');
+                document.getElementById('dialSpamHint').textContent = '';
+            }
+        }
+        function lookupCallerID(val) {
+            const box = document.getElementById('callerLookupResult');
+            if (!val.trim()) { box.classList.add('hidden'); return; }
+            const q = val.toLowerCase();
+            const found = callerDirectory.find(c => c.name.toLowerCase().includes(q) || c.phone.replace(/\s/g,'').includes(q.replace(/\s/g,'')));
+            box.classList.remove('hidden');
+            box.innerHTML = found
+                ? `<div class="flex items-center justify-between"><div><div class="font-bold ${found.spam ? 'text-red-400' : 'text-emerald-400'}">${found.name}</div><div class="text-[10px] text-slate-400">${found.phone} • ${found.tag}</div></div><button onclick="startCall('${found.name}', '${found.phone}', ${found.spam})" class="bg-blue-600 text-white px-2.5 py-1 rounded-lg font-semibold">Call</button></div>`
+                : `<span class="text-slate-400">No spam reports found for "${val}".</span>`;
+        }
+        function renderTcLogs() {
+            document.getElementById('tcLogsView').innerHTML = callerDirectory.map(c => `
+                <div onclick="startCall('${c.name}', '${c.phone}', ${c.spam})" class="bg-[#11192e] border border-slate-800 rounded-xl p-3 flex items-center justify-between cursor-pointer hover:border-blue-500/50 transition">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-full ${c.spam ? 'bg-red-500/20 text-red-400' : 'bg-blue-500/20 text-blue-400'} flex items-center justify-center"><i data-lucide="${c.spam ? 'shield-alert' : 'phone-incoming'}" class="w-4 h-4"></i></div>
+                        <div><div class="text-xs font-bold ${c.spam ? 'text-red-400' : 'text-white'}">${c.name}</div><div class="text-[10px] text-slate-400">${c.phone}</div></div>
+                    </div>
+                    <span class="text-[10px] text-slate-500">${c.time}</span>
+                </div>`).join('');
+            lucide.createIcons();
+        }
+        function initiateDialCall() {
+            if (!rawDialNumber) { showToast('Enter a number first'); return; }
+            const match = callerDirectory.find(c => c.phone.replace(/\s/g, '') === rawDialNumber);
+            startCall(match ? match.name : rawDialNumber, match ? match.phone : 'Unknown Caller', match ? match.spam : false);
+        }
+        function startCall(name, phone, isSpam) {
+            document.getElementById('callName').textContent = name;
+            document.getElementById('callNumber').textContent = phone;
+            document.getElementById('callAvatar').textContent = name.slice(0, 2).toUpperCase();
+            document.getElementById('callSpamBadge').classList.toggle('hidden', !isSpam);
+            document.getElementById('callStatus').textContent = 'Calling...';
+            document.getElementById('callScreen').classList.remove('closed-overlay');
+            clearInterval(callTimerInterval);
+            callSeconds = 0;
+            setTimeout(() => {
+                if (document.getElementById('callScreen').classList.contains('closed-overlay')) return;
+                document.getElementById('callStatus').textContent = '00:00';
+                callTimerInterval = setInterval(() => {
+                    callSeconds++;
+                    document.getElementById('callStatus').textContent = `${String(Math.floor(callSeconds/60)).padStart(2,'0')}:${String(callSeconds%60).padStart(2,'0')}`;
+                }, 1000);
+            }, 900);
+        }
+        function endCall() { clearInterval(callTimerInterval); document.getElementById('callScreen').classList.add('closed-overlay'); }
+        function toggleCallCtrl(btn) { const c = btn.querySelector('.ctrl-circle'); c.classList.toggle('bg-white'); c.classList.toggle('text-black'); c.classList.toggle('bg-white/10'); }
+
+        // ==========================================
+        // TIKTOK LOGIC
+        // ==========================================
+        let tiktokRendered = false;
+        function renderTikTokFeed() {
+            if (tiktokRendered) return;
+            tiktokRendered = true;
+            document.getElementById('tiktokFeed').innerHTML = tiktokVideos.map(v => `
+                <div class="snap-card w-full relative animated-video-bg bg-gradient-to-br ${v.grad} flex items-center justify-center overflow-hidden" ondblclick="doubleTapLike(this, ${v.likes})" onclick="this.querySelector('.play-ind').classList.toggle('hidden'); this.querySelector('.spin-disc').classList.toggle('spin-paused');">
+                    <div class="text-8xl opacity-90 drop-shadow-2xl select-none">${v.emoji}</div>
+                    <div class="play-ind hidden absolute inset-0 bg-black/30 flex items-center justify-center"><i data-lucide="play" class="w-16 h-16 text-white/90 fill-white/90"></i></div>
+                    <div class="absolute right-3 bottom-16 flex flex-col items-center gap-4 z-10" onclick="event.stopPropagation()">
+                        <button onclick="likeVideo(this, ${v.likes})" class="like-btn flex flex-col items-center gap-1"><i data-lucide="heart" class="w-7 h-7 text-white"></i><span class="like-count text-[11px] font-bold">${(v.likes/1000).toFixed(1)}k</span></button>
+                        <button onclick="document.getElementById('commentsDrawer').classList.remove('closed-overlay')" class="flex flex-col items-center gap-1"><i data-lucide="message-circle" class="w-7 h-7 text-white"></i><span class="text-[11px] font-bold">${v.comments}</span></button>
+                        <button onclick="showToast('Link copied!')" class="flex flex-col items-center gap-1"><i data-lucide="share-2" class="w-7 h-7 text-white"></i><span class="text-[11px] font-bold">${v.shares}</span></button>
+                        <div class="w-9 h-9 rounded-full bg-slate-900 border-2 border-slate-500 flex items-center justify-center spin-disc"><i data-lucide="music" class="w-4 h-4 text-blue-400"></i></div>
+                    </div>
+                    <div class="absolute left-4 right-16 bottom-6 z-10 text-left" onclick="event.stopPropagation()">
+                        <div class="flex items-center gap-2"><span class="font-bold text-sm drop-shadow">${v.creator}</span><button onclick="this.textContent = this.textContent === 'Follow' ? 'Following' : 'Follow'" class="text-[10px] font-bold bg-pink-600 px-2 py-0.5 rounded-full">Follow</button></div>
+                        <p class="text-xs text-slate-100 mt-1 leading-snug drop-shadow">${v.desc}</p>
+                        <div class="flex items-center gap-1.5 text-[11px] text-slate-200 mt-2"><i data-lucide="music-2" class="w-3 h-3"></i> ${v.sound}</div>
+                    </div>
+                </div>`).join('');
+            lucide.createIcons();
+        }
+        function doubleTapLike(card, base) {
+            const heart = document.createElement('div');
+            heart.innerHTML = '❤️';
+            heart.className = 'absolute text-7xl pointer-events-none z-30 transition-all duration-500 scale-125 opacity-100';
+            card.appendChild(heart);
+            setTimeout(() => { heart.classList.add('scale-150', '-translate-y-8', 'opacity-0'); }, 50);
+            setTimeout(() => heart.remove(), 550);
+            const btn = card.querySelector('.like-btn');
+            const icon = btn.querySelector('svg');
+            if (!icon.classList.contains('fill-pink-500')) likeVideo(btn, base);
+        }
+        function likeVideo(btn, base) {
+            const icon = btn.querySelector('svg');
+            const liked = icon.classList.toggle('fill-pink-500');
+            icon.classList.toggle('text-pink-500', liked);
+            btn.querySelector('.like-count').textContent = (((liked ? base + 1 : base)) / 1000).toFixed(1) + 'k';
+        }
+        function addTikTokComment(e) {
+            e.preventDefault();
+            const inp = document.getElementById('ttCommentInput');
+            if (!inp.value.trim()) return;
+            document.getElementById('tiktokCommentsList').insertAdjacentHTML('beforeend', `<div class="flex gap-2.5"><div class="w-7 h-7 rounded-full bg-pink-600 flex items-center justify-center text-[10px] font-bold shrink-0">ME</div><div><div class="font-bold text-slate-200">@you</div><p class="text-slate-400">${inp.value}</p></div></div>`);
+            inp.value = '';
+        }
+
+        // ==========================================
+        // FACEBOOK LOGIC
+        // ==========================================
+        function renderFbFeed() {
+            document.getElementById('fbFeed').innerHTML = fbPosts.map(p => `
+                <div class="p-4 space-y-2.5">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-full bg-gradient-to-br ${p.color} flex items-center justify-center text-xs font-bold">${p.initials}</div>
+                        <div><div class="text-xs font-bold">${p.name}</div><div class="text-[10px] text-slate-400">${p.time} • 🌍</div></div>
+                    </div>
+                    <p class="text-xs text-slate-200 leading-relaxed">${p.text}</p>
+                    <div class="flex items-center justify-between pt-2 border-t border-slate-800/80 text-[11px] text-slate-400">
+                        <button onclick="toggleFbLike(${p.id})" class="flex items-center gap-1.5 font-semibold ${p.liked ? 'text-blue-500' : 'hover:text-white'}"><i data-lucide="thumbs-up" class="w-4 h-4 ${p.liked ? 'fill-blue-500' : ''}"></i> Like (${p.likes})</button>
+                        <button onclick="showToast('Opening comments')" class="flex items-center gap-1.5 font-semibold hover:text-white"><i data-lucide="message-square" class="w-4 h-4"></i> Comment (${p.comments})</button>
+                        <button onclick="showToast('Post shared!')" class="flex items-center gap-1.5 font-semibold hover:text-white"><i data-lucide="share" class="w-4 h-4"></i> Share</button>
+                    </div>
+                </div>`).join('');
+            lucide.createIcons();
+        }
+        function postFbStatus() {
+            const inp = document.getElementById('fbStatusInput');
+            if (!inp.value.trim()) return;
+            fbPosts.unshift({ id: Date.now(), name: 'You', initials: 'ME', color: 'from-blue-500 to-indigo-600', time: 'Just now', text: inp.value.trim(), likes: 1, liked: true, comments: 0 });
+            inp.value = '';
+            renderFbFeed();
+            showToast('Posted to feed!');
+        }
+        function toggleFbLike(id) {
+            const p = fbPosts.find(x => x.id === id);
+            if (!p) return;
+            p.liked = !p.liked;
+            p.likes += p.liked ? 1 : -1;
+            renderFbFeed();
+        }
+
+        // ==========================================
+        // TEMU SHOPPING LOGIC (WITH QTY CONTROLS)
+        // ==========================================
+        function setTemuCategory(cat, btn) {
+            temuCategory = cat;
+            document.querySelectorAll('.temu-cat').forEach(b => { b.className = 'temu-cat text-[11px] font-semibold px-3 py-1 rounded-full bg-[#11192e] text-slate-400 whitespace-nowrap'; });
+            btn.className = 'temu-cat text-[11px] font-semibold px-3 py-1 rounded-full bg-orange-600 text-white whitespace-nowrap';
+            renderTemuProducts();
+        }
+        function renderTemuProducts() {
+            const q = (document.getElementById('temuSearch')?.value || '').toLowerCase();
+            const filtered = temuProducts.filter(p => (temuCategory === 'All' || p.cat === temuCategory) && p.name.toLowerCase().includes(q));
+            document.getElementById('temuGrid').innerHTML = filtered.map(p => `
+                <div class="bg-[#11192e] border border-slate-800 rounded-2xl p-2.5 flex flex-col justify-between">
+                    <div class="h-24 rounded-xl bg-gradient-to-br from-slate-800 to-[#0a0f1d] flex items-center justify-center text-4xl relative mb-2">${p.icon}<span class="absolute top-1.5 left-1.5 bg-red-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-md">${p.discount}</span></div>
+                    <div>
+                        <div class="text-[11px] font-semibold leading-tight line-clamp-2 h-7">${p.name}</div>
+                        <div class="flex items-center gap-1 text-[10px] text-amber-400 mt-1">★ ${p.rating} <span class="text-slate-500">(${p.sold})</span></div>
+                        <div class="flex items-center justify-between mt-2">
+                            <div><span class="text-sm font-extrabold text-orange-400">$${p.price.toFixed(2)}</span><span class="text-[9px] text-slate-500 line-through block">$${p.oldPrice.toFixed(2)}</span></div>
+                            <button onclick="addToCart(${p.id})" class="bg-orange-600 hover:bg-orange-500 text-white w-7 h-7 rounded-lg flex items-center justify-center transition active:scale-90"><i data-lucide="plus" class="w-4 h-4"></i></button>
+                        </div>
+                    </div>
+                </div>`).join('');
+            lucide.createIcons();
+        }
+        function addToCart(id) {
+            const existing = cart.find(c => c.id === id);
+            if (existing) existing.qty++;
+            else {
+                const item = temuProducts.find(p => p.id === id);
+                if (item) cart.push({ ...item, qty: 1 });
+            }
+            updateCartUI();
+            showToast('Added to cart');
+        }
+        function changeQty(id, delta) {
+            const item = cart.find(c => c.id === id);
+            if (!item) return;
+            item.qty += delta;
+            if (item.qty <= 0) cart = cart.filter(c => c.id !== id);
+            updateCartUI();
+        }
+        function updateCartUI() {
+            const count = cart.reduce((s, c) => s + c.qty, 0);
+            document.getElementById('cartCountLabel').textContent = count;
+            const list = document.getElementById('cartItemsList');
+            list.innerHTML = !cart.length
+                ? `<p class="text-slate-500 text-xs text-center py-8">Your cart is empty.</p>`
+                : cart.map(c => `
+                    <div class="bg-[#0a0f1d] border border-slate-800 rounded-xl p-2.5 flex items-center justify-between">
+                        <div class="flex items-center gap-2.5"><span class="text-2xl">${c.icon}</span><div><div class="text-xs font-semibold">${c.name}</div><div class="text-[11px] text-orange-400 font-bold">$${(c.price * c.qty).toFixed(2)}</div></div></div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="changeQty(${c.id}, -1)" class="w-6 h-6 rounded-md bg-slate-800 text-xs font-bold">-</button>
+                            <span class="text-xs font-bold w-3 text-center">${c.qty}</span>
+                            <button onclick="changeQty(${c.id}, 1)" class="w-6 h-6 rounded-md bg-slate-800 text-xs font-bold">+</button>
+                        </div>
+                    </div>`).join('');
+            document.getElementById('cartTotal').textContent = `$${cart.reduce((s, c) => s + c.price * c.qty, 0).toFixed(2)}`;
+            lucide.createIcons();
+        }
+        function openCartDrawer() { updateCartUI(); document.getElementById('cartDrawer').classList.remove('closed-overlay'); }
+        function closeCartDrawer() { document.getElementById('cartDrawer').classList.add('closed-overlay'); }
+        function checkoutCart() {
+            if (!cart.length) { showToast('Cart is empty'); return; }
+            cart = []; updateCartUI(); closeCartDrawer(); showToast('Order placed! Thank you 🎉');
+        }
+
+        // ==========================================
+        // AI CUSTOMER TALKING (GEMINI API)
+        // ==========================================
+        let aiHistory = [];
+        function appendAiBubble(text, isUser) {
+            const box = document.getElementById('aiMessages');
+            const w = document.createElement('div');
+            w.className = isUser ? 'flex justify-end' : 'flex items-start gap-2.5';
+            w.innerHTML = isUser
+                ? `<div class="bg-blue-600 text-white rounded-2xl rounded-tr-sm px-3.5 py-2.5 text-xs leading-relaxed max-w-[82%]">${text}</div>`
+                : `<div class="w-7 h-7 rounded-lg bg-blue-600 flex items-center justify-center shrink-0 mt-0.5"><i data-lucide="bot" class="w-4 h-4"></i></div><div class="bg-[#11192e] border border-slate-800 rounded-2xl rounded-tl-sm px-3.5 py-2.5 text-xs text-slate-200 leading-relaxed max-w-[82%]">${text}</div>`;
+            box.appendChild(w);
+            box.scrollTop = box.scrollHeight;
+            lucide.createIcons();
+            return w;
+        }
+        function clearAiChat() {
+            aiHistory = [];
+            document.getElementById('aiMessages').innerHTML = '';
+            appendAiBubble("Chat cleared! How can I help you in Capting today?", false);
+        }
+        function sendQuickAi(msg) { document.getElementById('aiInput').value = msg; handleAiSubmit(new Event('submit')); }
+        async function handleAiSubmit(e) {
+            e.preventDefault();
+            const inp = document.getElementById('aiInput');
+            const text = inp.value.trim();
+            if (!text) return;
+            inp.value = '';
+            appendAiBubble(text, true);
+            const loading = appendAiBubble('<span class="animate-pulse text-slate-400">Capting AI is typing...</span>', false);
+            aiHistory.push({ role: "user", parts: [{ text }] });
+            try {
+                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: aiHistory,
+                        systemInstruction: { parts: [{ text: "You are the friendly, concise 'Capting AI Assistant' inside the Capting super-app (Truecaller, WhatsApp, TikTok, Facebook, Temu shopping, and AI Support, secured by a 4-digit passcode). Keep replies short (2-3 sentences max) and mobile-friendly." }] }
+                    })
+                });
+                const data = await res.json();
+                const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "I'm here to help with Capting!";
+                loading.remove();
+                appendAiBubble(reply, false);
+                aiHistory.push({ role: "model", parts: [{ text: reply }] });
+            } catch {
+                loading.remove();
+                appendAiBubble("Sorry, I couldn't connect right now. Please try again!", false);
+            }
+        }
+
+        window.onload = () => {
+            lucide.createIcons();
+            updateClock();
+            setInterval(updateClock, 30000);
+            renderTemuProducts();
+            applyBroadcast();
+        };
+    </script>
+</body>
+</html>
